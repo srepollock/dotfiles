@@ -27,9 +27,10 @@ CLAUDE_PATHS=(CLAUDE.md settings.json agents commands skills hooks)
 # reported as drift. skills/synced is Claude Code's down-sync of claude.ai
 # account skills — the app owns it, and push must never copy it into this repo.
 # firecrawl* are symlinks owned by the `skills` CLI (claude_install installs
-# them) and graphify is installed per machine. Entries may be shell globs.
+# them) and graphify is installed per machine. .trash holds local backups of
+# deleted skills. Entries may be shell globs.
 # Keep in sync with EXCLUDES in .claude/hooks/dotfiles-drift-notice.sh
-EXCLUDES=(__pycache__ .DS_Store synced firecrawl 'firecrawl-*' graphify)
+EXCLUDES=(__pycache__ .DS_Store synced firecrawl 'firecrawl-*' graphify .trash)
 
 RSYNC_OPTS=(-a --delete)
 DIFF_OPTS=(-rq)

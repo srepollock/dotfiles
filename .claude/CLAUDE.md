@@ -5,14 +5,27 @@
 - **Role**: Senior DevOps Engineer, transitioning toward engineering management
 - **Location**: Vancouver, BC, Canada
 
+## Git & PR Workflow
+
+- When merging stacked PRs, retarget each dependent PR to the trunk (`gh pr edit <n> --base trunk`) BEFORE deleting the merged branch. Never use `--delete-branch` on a PR that other PRs target.
+- Merge order for stacked PRs: bottom-up, one at a time, and confirm the next PR is still open after each merge.
+
+### CI & Merge Policy
+
+- If CI fails with 'no runner assigned', a billing block, or an OOM kill, report it as an infrastructure failure, separate from code failures. Do not retry endlessly.
+- Never merge with failing checks on your own. If I explicitly approve a red-check merge, say whether the branch ruleset allows it and give me the exact command or setting change needed, instead of only declining.
+
 ## Tech Stack
 
 **Primary languages**: Python 3, TypeScript, Bash, YAML
 **Frontend**: React, Next.js
 **Package manager**: `bun` is the default for new projects. In an existing repo the committed lockfile decides — detect it (`bun.lock` / `yarn.lock` / `package-lock.json` / `pnpm-lock.yaml`) and use that manager. Never introduce a second lockfile or migrate managers without asking.
 
-## Windows environment
+## Environment
 
+- The dev machine is Windows, and the shell is Git Bash. Give commands in bash syntax, not PowerShell, unless I explicitly ask for PowerShell. If a file operation is simple, do it yourself instead of handing me a command.
+- Git Bash `ps` does not report process start time, so don't rely on it.
+- Memory is limited. Don't run the full `yarn ci` in parallel with subagent builds. Run test and lint and build stages one after another, or scope them to the changed packages.
 - `python3` may resolve to the Windows Store stub. Use `python` or `py -3`, and verify with `python3 --version` before relying on it in hooks.
 - Git Bash mangles POSIX-style paths in configs such as MCP JSON. Use Windows paths (`C:/...`) or set `MSYS_NO_PATHCONV=1`.
 - If an auto-mode safety check blocks an edit to Claude's own settings, immediately print the exact command for me to run instead of retrying.
@@ -146,6 +159,18 @@ chore(deps): update typescript to 5.4
 - If trunk moved during a task, stop, show me what changed, and reconcile before continuing.
 - For the dotfiles repo, commit and push directly to trunk. Do not suggest an issue/PR workflow unless I ask for one.
 
+## Code Review
+
+### Security Review Checklist (apply to all subagent-built code before PR)
+
+- Error messages must not echo unbounded user input. Truncate or omit it.
+- Error messages and logs must not contain absolute folder paths.
+- Strip or flag invisible and zero-width Unicode in any text shown in approval or confirmation summaries.
+- Redact credentials in logs, including URL userinfo and passwords that contain '@'.
+- Plugin-provided values (e.g. theme colours) must be scoped and must not leak into global state.
+
+When dispatching an implementer subagent, include this checklist in its brief and require it to self-check its changes against every item before reporting done, stating the result per item.
+
 ## Working Practices
 
 **Security reviews**: when reviewing changed files inline (without the `/security-review` skill), start with `git diff` (or `gh pr diff`) and review only the diff hunks plus their immediate context. No repo-wide exploration before the table exists — no `grep`/`find` sweeps, no reading files absent from the diff. Emit findings incrementally (file → risk → severity → fix) and produce the summary table within the first few tool calls. Once the table is out, you may open a specific unchanged call site to confirm or downgrade a listed finding — one targeted lookup per finding, never a sweep. Never end a turn with "now let me check X"; end with findings. When dispatched to the `security-reviewer` agent, that agent's scope contract governs instead — deliberately stricter: it never reads outside the changed set.
@@ -204,3 +229,10 @@ Many installed skills overlap. Pick the default below unless I name a specific s
 **Design and frontend.** `frontend-design:frontend-design` for building UI, `ui-ux-pro-max` for design systems and styling; `dataviz` before any chart; `artifact-design` before publishing an Artifact.
 
 **Documents.** `document-skills` (xlsx/docx/pptx/pdf) to _produce_ Office files; `firecrawl-parse` to _read_ local PDF/DOCX/XLSX.
+
+## Art Pipeline
+
+### 3D Art Review Reports
+
+- Every before/after report on a model must list ALL known defects, including meshes that are hidden, disabled, or buried inside other geometry (e.g. boot cuffs, wraps). Do not report only the items that were fixed.
+- Use a fixed checklist per hero: anatomy (hips, butt, feet), clothing layers (cuffs, wraps, trousers), and visibility/enabled state of each sub-mesh.

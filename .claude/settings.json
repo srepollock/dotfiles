@@ -3,11 +3,15 @@
   "cleanupPeriodDays": 30,
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
-    "EDITOR": "code --wait"
+    "EDITOR": "code --wait",
+    "DRIVE_BRAIN_CONFIG": ""
   },
   "includeCoAuthoredBy": true,
   "permissions": {
     "allow": [
+      "mcp__claude_ai_Google_Drive__search_files",
+      "mcp__claude_ai_Google_Drive__get_file_metadata",
+      "mcp__claude_ai_Google_Drive__read_file_content",
       "Bash(git:*)",
       "Bash(npm:*)",
       "Bash(npx:*)",
@@ -107,6 +111,15 @@
             "command": "python3 $HOME/.claude/hooks/block-sensitive-writes.py"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 $HOME/.claude/hooks/block-branch-delete.py"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -197,16 +210,16 @@
     "customer-support@synced": false,
     "design@synced": false,
     "finance@synced": false,
-    "financial-analysis@synced": false,
     "legal@synced": false,
     "marketing@synced": false,
     "product-management@synced": false,
     "productivity@synced": false,
     "sales@synced": false,
     "sp-global@synced": false,
-    "wealth-management@synced": false,
     "drive-brain@drive-brain": true,
     "small-business@synced": false,
+    "financial-analysis@synced": false,
+    "wealth-management@synced": false,
     "engineering@synced": false,
     "postiz@synced": false,
     "operations@synced": false
@@ -254,15 +267,49 @@
   "alwaysThinkingEnabled": true,
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "high"
+      "effortLevel": "high",
+      "autoCompactWindow": 600000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 600000
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "xhigh",
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-1": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-8": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-7": {
+      "autoCompactWindow": 1000000
     }
   },
   "advisorModel": "fable",
   "autoUpdatesChannel": "latest",
   "tui": "fullscreen",
+  "voice": {
+    "enabled": true,
+    "mode": "hold"
+  },
   "autoDreamEnabled": true,
   "theme": "dark",
   "switchModelsOnFlag": true,
+  "autoContinueAtUsageLimit": true,
   "remoteControlAtStartup": true,
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
@@ -309,5 +356,5 @@
       "routine actions under the meridian-ii repo (make targets: install, check, lint, fmt, typecheck, test, build, bootstrap, backfill-*, docs, config, guard-dev, guard-release) are routine dev workflow, not org-wide"
     ]
   },
-  "autoContinueAtUsageLimit": true
+  "voiceEnabled": true
 }

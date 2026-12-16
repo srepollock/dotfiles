@@ -236,3 +236,13 @@ Many installed skills overlap. Pick the default below unless I name a specific s
 
 - Every before/after report on a model must list ALL known defects, including meshes that are hidden, disabled, or buried inside other geometry (e.g. boot cuffs, wraps). Do not report only the items that were fixed.
 - Use a fixed checklist per hero: anatomy (hips, butt, feet), clothing layers (cuffs, wraps, trousers), and visibility/enabled state of each sub-mesh.
+
+## MCP Server Hygiene
+
+1. **CLI-first over MCP:** Never add an MCP server when an installed CLI covers the workflow (`gh`, `gcloud`, `firebase`, `docker`, etc.). Reserve MCPs for capabilities CLIs cannot cleanly replace (e.g., live editor bridges like Unity/Blender/Godot, browser automation, or remote OAuth SaaS APIs).
+2. **Project-scoped configs, never global stdio:** Never add project-specific stdio MCP servers to global configs (`~/.claude.json`, `~/.gemini/config/mcp_config.json`, or `~/.gemini/antigravity-ide/mcp_config.json`). Scope them to the repo:
+   - Claude Code: `<repo>/.mcp.json`
+   - Antigravity: `<repo>/.agents/plugins/<name>/mcp_config.json` (with `plugin.json`)
+   - For monorepos, pass explicit root flags (e.g., `firebase mcp --dir <subdir>`) so servers never scan unrelated folders.
+3. **Shared Streamable HTTP over per-session stdio:** If an MCP server must be shared across multiple concurrent sessions (e.g., Docker MCP Gateway), run a single Streamable HTTP daemon (`docker mcp gateway run --transport streaming --port <port>`) and connect clients via `"url"` instead of spawning duplicate stdio child processes per terminal.
+4. **No `npx -y ...@latest` wrappers:** Never launch MCP servers via `npx -y <pkg>@latest` when a local or global binary/entrypoint exists (on Windows `npx` spawns a 4-process `cmd → node → cmd → node` chain and causes slow/broken startup). Check `Get-Command` / `which` or `./node_modules` first and invoke the direct binary or `node <path-to-bin.js>` using forward-slash Windows paths (`C:/...`).

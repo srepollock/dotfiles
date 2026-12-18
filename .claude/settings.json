@@ -95,7 +95,6 @@
     "ast-refactorer": "off",
     "mock-server-factory": "off",
     "sandbox-manager": "off",
-    "security-scanner": "off",
     "telemetry-analyzer": "off",
     "workspace-indexer": "off"
   },

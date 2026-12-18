@@ -97,8 +97,7 @@
     "sandbox-manager": "off",
     "security-scanner": "off",
     "telemetry-analyzer": "off",
-    "workspace-indexer": "off",
-    "grill-me": "off"
+    "workspace-indexer": "off"
   },
   "hooks": {
     "PreToolUse": [

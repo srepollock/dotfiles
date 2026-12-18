@@ -97,8 +97,7 @@ history, plugin caches and `settings.local.json` are outside it by construction.
 `skills/synced/` — Claude Code's download of your claude.ai account skills — is
 excluded inside that allowlist: never pushed, never deleted by `pull`, never
 reported as drift. The same goes for `skills/firecrawl*`, which `claude_install`
-installs with the `skills` CLI, and `skills/graphify`, which is installed per
-machine.
+installs with the `skills` CLI.
 
 ### Windows
 

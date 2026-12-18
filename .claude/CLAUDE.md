@@ -209,6 +209,8 @@ Many installed skills overlap. Pick the default below unless I name a specific s
 
 **Code review.** Built-in `/code-review` for correctness; `/simplify` for over-engineering and cleanup; `pr-review-toolkit:review-pr` before landing a PR. `tribunal` only when I ask for a panel.
 
+**Security.** `security-review` for a diff-scoped review of changed files; `/secrev` only when I ask for the three-reviewer fan-out; `security-scanner` to run dependency and static-analysis scanners (Snyk, Bandit, `npm audit`) or to confirm a suspected vulnerability.
+
 **Debugging.** `superpowers:systematic-debugging` for a failing test or bug, and for root-cause work on something larger.
 
 **Tests.** `superpowers:test-driven-development`. Language-specific `ecc:*-test` skills only for that language's toolchain.

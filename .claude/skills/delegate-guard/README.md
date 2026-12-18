@@ -13,7 +13,7 @@ A Claude Code mod that nudges the main agent to hand work to subagents when it p
 - Each kind fires at most once per turn. A new user prompt resets the turn counters.
 - Reminders are appended to the tool result as extra context. Each one suggests a delegation (Explore subagent on haiku for sweeps, a sonnet implementer for well-specified edits) and says to continue inline if you are live-debugging.
 - Also reminds when an `Agent`/`Task` call is dispatched with no `model:` and a generic (`general-purpose` or unset) subagent type.
-- Draws a status line: `dg <output>·<files>f·<searches>s·<delegations>↗`, for example `dg 12k·3f·2s·1↗` (output is shown in k chars once it reaches 1000).
+- Publishes the current and last finished turn's counts, and whether it is on, as session state (`turn`, `lastTurn`, `isEnabled`). The savvy-progress Agents panel draws them in its side panel; `/delegate-guard` prints them as `dg <output>·<files>f·<searches>s·<delegations>↗`, for example `dg 12k·3f·2s·1↗`. It draws no status line of its own.
 - Records per-session stats (last 50 sessions) in the plugin store, including whether a nudge was followed by an `Agent` dispatch in the same turn.
 
 ## Install
@@ -44,7 +44,7 @@ Or list the absolute path in `CLAUDE_CODE_PLUGIN_DIRS` in the `env` block of `~/
 | --- | --- |
 | `/delegate-guard` | Show on/off state, this turn's status line, thresholds and usage |
 | `/delegate-guard on` | Enable nudges for this session |
-| `/delegate-guard off` | Disable nudges for this session and clear the status line |
+| `/delegate-guard off` | Disable nudges for this session |
 | `/delegate-guard stats [n]` | Table of the last `n` sessions (default 10) plus totals |
 
 `on`/`off` override the `enabled` option for the current session only. `stats` prints per-session turns, nudges, nudged turns, followed turns, delegations and peak output, then:

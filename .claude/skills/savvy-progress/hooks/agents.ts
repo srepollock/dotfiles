@@ -166,3 +166,40 @@ export function progressCells(
   const running = counts.running > 0 ? width - completed - failed : 0
   return { completed: width - failed - running, failed, running }
 }
+
+/** The slice of delegate-guard's published turn the panel draws. */
+export type GuardTurn = {
+  outputChars: number
+  filesRead: readonly string[]
+  searchCalls: number
+  filesEdited: readonly string[]
+  firedKinds: readonly string[]
+  delegations: number
+  followed: boolean
+}
+
+function hasActivity(turn: GuardTurn): boolean {
+  return (
+    turn.outputChars > 0 ||
+    turn.filesRead.length > 0 ||
+    turn.searchCalls > 0 ||
+    turn.filesEdited.length > 0 ||
+    turn.delegations > 0
+  )
+}
+
+/**
+ * delegate-guard resets its turn when one finishes, so between turns the panel
+ * shows the last finished turn instead of zeros. Null when delegate-guard is off
+ * or not loaded.
+ */
+export function pickGuardTurn(
+  isEnabled: boolean | null | undefined,
+  current: GuardTurn | undefined,
+  last: GuardTurn | null | undefined,
+): { label: 'This turn' | 'Last turn'; turn: GuardTurn } | null {
+  if (isEnabled !== true) return null
+  if (current && hasActivity(current)) return { label: 'This turn', turn: current }
+  if (last) return { label: 'Last turn', turn: last }
+  return current ? { label: 'This turn', turn: current } : null
+}

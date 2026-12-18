@@ -12,6 +12,7 @@ import {
   hasRunning,
   modelName,
   percentOf,
+  pickGuardTurn,
   progressCells,
   recordStep,
   settledPhase,
@@ -35,6 +36,11 @@ const sessionTokens = atom({ plugin: 'savvy-progress', key: 'sessionTokens' } as
 const now = atom({ plugin: 'savvy-progress', key: 'now' } as const, 0)
 const isVisible = atom({ plugin: 'savvy-progress', key: 'isVisible' } as const, true)
 const isCompletedCollapsed = atom({ plugin: 'savvy-progress', key: 'isCompletedCollapsed' } as const, false)
+
+// delegate-guard's published values; it owns and writes them, this mod only reads.
+const guardTurn = { plugin: 'delegate-guard', key: 'turn' } as const
+const guardLastTurn = { plugin: 'delegate-guard', key: 'lastTurn' } as const
+const guardIsEnabled = { plugin: 'delegate-guard', key: 'isEnabled' } as const
 
 async function refreshTotals($: EngineInterface): Promise<void> {
   const usage = await $.session.usage()
@@ -62,6 +68,17 @@ async function reconcile($: EngineInterface): Promise<void> {
   })
 }
 
+/**
+ * Opened unasked (a timer, a spawn, session start), a pane is placed only from 144
+ * columns and otherwise waits undrawn; `shouldExplain` says why with a toast.
+ */
+async function openPane($: EngineInterface, shouldExplain: boolean): Promise<void> {
+  const opened = await $.ui.open({ id: PANE, title: PANE_TITLE })
+  if (!opened.isPlaced && shouldExplain) {
+    $.ui.toast(`Agents panel is waiting: ${opened.reason}. Run /${PLUGIN} on to open it now.`)
+  }
+}
+
 function parseToggle(args: string, current: boolean): boolean {
   const word = args.trim().toLowerCase()
   if (word === 'on' || word === 'open') return true
@@ -85,6 +102,7 @@ export const register: Register = on => {
       await update($, isVisible, () => stored)
     }
     await refreshTotals($)
+    if (await read($, isVisible)) void openPane($, false).catch(error => $.ui.log(`${PLUGIN}: opening the panel failed: ${String(error)}`))
 
     $.clock.every(TICK_MS, () => {
       void (async () => {
@@ -130,7 +148,7 @@ export const register: Register = on => {
     await update($, now, () => startedAt)
 
     if (isFirst && (await read($, isVisible))) {
-      void $.ui.open({ id: PANE, title: PANE_TITLE })
+      void openPane($, true).catch(error => $.ui.log(`${PLUGIN}: opening the panel failed: ${String(error)}`))
     }
 
     return result
@@ -220,6 +238,11 @@ export const register: Register = on => {
     const tokens = await read($, sessionTokens)
     const at = await read($, now)
     const isCollapsed = await read($, isCompletedCollapsed)
+    const guard = pickGuardTurn(
+      (await $.state.get(guardIsEnabled)).value,
+      (await $.state.get(guardTurn)).value,
+      (await $.state.get(guardLastTurn)).value,
+    )
     const window = sums?.contextWindow ?? DEFAULT_WINDOW
     const barWidth = Math.max(MIN_BAR, Math.min(MAX_BAR, e.props.bodyColumns - 4))
     const finished = [...groups.completed, ...groups.failed].sort((a, b) => a.order - b.order)
@@ -275,6 +298,23 @@ export const register: Register = on => {
           {tile('tokens', 'Tokens', formatTokens(tokens))}
           {tile('time', 'Time', sums ? formatDuration(at - sums.startedAt) : '—')}
         </Box>
+
+        {guard && (
+          <Box key="guard" flexDirection="column" marginTop={1}>
+            <Text dimColor>Delegate guard · {guard.label}</Text>
+            <Text>
+              {formatTokens(guard.turn.outputChars)} chars · {guard.turn.filesRead.length} read ·{' '}
+              {guard.turn.searchCalls} searches · {guard.turn.filesEdited.length} edited ·{' '}
+              {guard.turn.delegations} delegated
+            </Text>
+            {guard.turn.firedKinds.length > 0 && (
+              <Text color={guard.turn.followed ? 'success' : 'warning'}>
+                nudged: {guard.turn.firedKinds.join(', ')}
+                {guard.turn.followed ? ' · followed' : ''}
+              </Text>
+            )}
+          </Box>
+        )}
 
         {Object.keys(rows).length === 0 && (
           <Text key="empty" dimColor>

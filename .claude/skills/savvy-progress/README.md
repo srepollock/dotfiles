@@ -5,8 +5,9 @@ A Claude Code mod that shows what your subagents are doing: a one-line progress 
 ## What it does
 
 - **Band above the prompt** (appears once the first subagent spawns): `Agents ████░░ 2/3 done · 1 running · ≈$1.20 · 84k tok · 4:12`. Green cells are completed, red failed, yellow light-shade running. It yields to the feedback survey.
-- **Agents panel** (pane titled "Agents"), opened automatically on the first spawn when visible:
+- **Agents panel** (pane titled "Agents"), opened at session start and again on the first spawn when visible. In the fullscreen layout it docks on the right; elsewhere the engine draws it above the prompt. Opened automatically it needs a 144-column terminal (110 once you have opened it yourself with `/savvy-progress on`) and otherwise waits; on the first spawn a toast says so and why:
   - tiles for session cost, total tokens and elapsed time
+  - a **Delegate guard** section with the current turn's counts from the delegate-guard mod (the last finished turn between turns): output chars, files read, searches, files edited, delegations and any nudges fired. Hidden while delegate-guard is off; savvy-progress depends on delegate-guard.
   - **Running** section, then a collapsible **Completed** section (button toggles it; failed agents are counted separately)
   - one card per agent: order and description, a status mark, a weight label (`light`, `medium`, `careful`, `heavy`, or `default`, derived from the agent's effort), model name (for example `Opus 5.5`), effort, subagent type, context percentage, tokens, elapsed time and a context bar
 - Agents are tracked from `agent.spawn`, `turn.step` and `turn.complete`. A one-second timer reconciles agents that ended without a completion event (killed, stopped) while any are running.

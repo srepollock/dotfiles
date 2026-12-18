@@ -7,13 +7,18 @@ type Answer = { text: string; isReadOnly?: true }
 type Beneath = {
   store: Record<string, unknown>
   statuses: (string | undefined)[]
+  state: Record<string, unknown>
   clock: ReturnType<typeof mock.clock>
 }
 
 const NOW = Date.UTC(2026, 0, 2, 3, 4)
 
 function engineBeneath(on: On, answers: (tool: string, e: Record<string, unknown>) => Answer = () => ({ text: 'ok' })): Beneath {
-  const beneath: Beneath = { store: {}, statuses: [], clock: mock.clock(on, { now: NOW }) }
+  const beneath: Beneath = { store: {}, statuses: [], state: {}, clock: mock.clock(on, { now: NOW }) }
+  on('state.set', ($, e, next) => {
+    beneath.state[e.key] = e.value
+    return next(e)
+  })
   on('store.get', ($, e) => ({ value: beneath.store[e.key] }))
   on('store.set', ($, e) => {
     beneath.store[e.key] = e.value
@@ -162,12 +167,23 @@ describe('tool.call nudges', () => {
     expect(contextOf(await readFile($, '/6'))).toHaveLength(1)
   })
 
-  test('the status line tracks counted calls', async ($, on) => {
+  test('counted calls show in /delegate-guard and draw no status line', async ($, on) => {
     const beneath = engineBeneath(on, (tool) => (tool === 'Read' ? readOnly(31_000) : { text: 'ok' }))
     await start($)
     await readFile($, '/a')
     await callLoose($, 'Grep', { pattern: 'x' })
-    expect(beneath.statuses.at(-1)).toBe('dg 31k·1f·1s·0↗')
+    expect((await runCommand($, '')).text).toContain('this turn: dg 31k·1f·1s·0↗')
+    expect(beneath.statuses).toHaveLength(0)
+  })
+
+  test('a finished turn is published as lastTurn and the turn resets', async ($, on) => {
+    const beneath = engineBeneath(on, (tool) => (tool === 'Read' ? readOnly(31_000) : { text: 'ok' }))
+    await start($)
+    await readFile($, '/a')
+    await callLoose($, 'Grep', { pattern: 'x' })
+    await completeTurn($)
+    expect(beneath.state.lastTurn).toMatchObject({ outputChars: 31_002, filesRead: ['/a'], searchCalls: 1 })
+    expect(beneath.state.turn).toMatchObject({ outputChars: 0, filesRead: [], searchCalls: 0 })
   })
 
   test('answers pass through unchanged when nothing fires', async ($, on) => {
@@ -198,14 +214,21 @@ describe('agent loops and enablement', () => {
     await completeTurn($)
     expect(beneath.store.sessions).toBeUndefined()
     expect(beneath.statuses).toHaveLength(0)
+    expect(beneath.state.isEnabled).toBe(false)
   })
 
-  test('/delegate-guard off silences nudges and clears the status; on restores them', async ($, on) => {
+  test('isEnabled is published as on at session start', async ($, on) => {
+    const beneath = engineBeneath(on)
+    await start($)
+    expect(beneath.state.isEnabled).toBe(true)
+  })
+
+  test('/delegate-guard off silences nudges; on restores them', async ($, on) => {
     const beneath = engineBeneath(on)
     await start($)
     await readFile($, '/1')
     expect((await runCommand($, 'off')).text).toContain('off')
-    expect(beneath.statuses.at(-1)).toBeUndefined()
+    expect(beneath.state.isEnabled).toBe(false)
     for (const path of ['/2', '/3', '/4', '/5', '/6', '/7']) expect(contextOf(await readFile($, path))).toHaveLength(0)
 
     await runCommand($, 'on')

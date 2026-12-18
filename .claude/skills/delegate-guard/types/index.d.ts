@@ -35,6 +35,8 @@ declare module 'claude-code' {
       turn: TurnState
       isEnabled: boolean | null
       session: SessionIdentity | null
+      /** The main thread's last finished turn, kept for other mods to show between turns. */
+      lastTurn: TurnState | null
     }
   }
 }

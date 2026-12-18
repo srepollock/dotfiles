@@ -20,6 +20,7 @@ const DEFAULT_STATS_COUNT = 10
 const turn = atom({ plugin: 'delegate-guard', key: 'turn' } as const, initialTurnState())
 const isEnabled = atom({ plugin: 'delegate-guard', key: 'isEnabled' } as const, null)
 const session = atom({ plugin: 'delegate-guard', key: 'session' } as const, null)
+const lastTurn = atom({ plugin: 'delegate-guard', key: 'lastTurn' } as const, null)
 
 const USAGE = [
   'usage:',
@@ -88,6 +89,7 @@ export const register: Register = (on, options) => {
     const at = await $.clock.now()
     await update($, session, () => ({ id: String(at), startedAt: at, cwd: e.cwd }))
     await update($, turn, () => initialTurnState())
+    await update($, isEnabled, current => current ?? options.enabled !== false)
     return result
   })
 
@@ -108,14 +110,11 @@ export const register: Register = (on, options) => {
 
     const call = toCall(e, answer)
     let reminders: string[] = []
-    let status = ''
     await update($, turn, current => {
       const observed = observe(current, call, thresholds)
       reminders = observed.reminders
-      status = formatStatus(observed.state)
       return observed.state
     })
-    if (status !== formatStatus(initialTurnState()) || reminders.length > 0) $.ui.status(status)
 
     if (reminders.length === 0) return answer
     return { ...answer, context: [...(answer.context ?? []), ...reminders] }
@@ -134,6 +133,7 @@ export const register: Register = (on, options) => {
     await update($, session, () => identity)
     const sessions = await readSessions($)
     await $.store.set(SESSIONS_KEY, upsertSession(sessions, identity, finished, MAX_SESSIONS))
+    await update($, lastTurn, () => finished)
     await update($, turn, () => initialTurnState())
     return result
   })
@@ -148,7 +148,6 @@ export const register: Register = (on, options) => {
     }
     if (verb === 'off') {
       await update($, isEnabled, () => false)
-      $.ui.status(undefined)
       return { text: 'delegate-guard: off for this session.' }
     }
     if (verb === 'stats') {

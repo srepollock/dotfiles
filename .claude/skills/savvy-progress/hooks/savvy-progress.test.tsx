@@ -9,12 +9,13 @@ import {
   formatDuration,
   formatTokens,
   modelName,
+  pickGuardTurn,
   progressCells,
   recordStep,
   settledPhase,
   weightOf,
 } from './agents'
-import type { Agents } from './agents'
+import type { Agents, GuardTurn } from './agents'
 
 const SURFACES = ['terminal', 'desktop'] as const
 
@@ -49,13 +50,43 @@ function spawnInput(description: string): AgentSpawnInput {
   }
 }
 
-function engineBeneath(on: On, store: Record<string, unknown> = {}): Record<string, unknown> {
+type Seen = {
+  /** False answers every open as a narrow terminal does for an unasked pane. */
+  isPlaced?: boolean
+  /** delegate-guard's published values, by key. */
+  guard?: Record<string, unknown>
+  opened: string[]
+  toasts: string[]
+}
+
+/** Lets the spawn hook's unawaited open and toast finish. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 20; i++) await Promise.resolve()
+}
+
+const NARROW = 'the terminal is 120 columns, under the 144 an unasked pane needs'
+
+function seen(overrides: Partial<Seen> = {}): Seen {
+  return { opened: [], toasts: [], ...overrides }
+}
+
+function engineBeneath(on: On, store: Record<string, unknown> = {}, watch: Seen = seen()): Record<string, unknown> {
   let nextId = 0
   const panes = new Set<string>()
   mock.clock(on, { now: SESSION_START + 60_000 })
   on('ui.open', ($, e) => {
     panes.add(e.id)
-    return { value: { isPlaced: true } }
+    watch.opened.push(e.id)
+    return { value: watch.isPlaced === false ? { isPlaced: false as const, reason: NARROW } : { isPlaced: true as const } }
+  })
+  on('ui.toast', ($, e) => {
+    watch.toasts.push(e.text)
+    return { value: undefined }
+  })
+  on('state.get', ($, e, next) => {
+    if (e.plugin !== 'delegate-guard') return next(e)
+    const value = watch.guard?.[e.key]
+    return { value: { value, version: value === undefined ? 0 : 1 } }
   })
   on('ui.close', ($, e) => {
     panes.delete(e.id)
@@ -182,6 +213,81 @@ describe('formatting', () => {
   })
 })
 
+function guardTurn(overrides: Partial<GuardTurn> = {}): GuardTurn {
+  return { outputChars: 0, filesRead: [], searchCalls: 0, filesEdited: [], firedKinds: [], delegations: 0, followed: false, ...overrides }
+}
+
+function pane($: Engine, surface: (typeof SURFACES)[number]) {
+  return $.ui.mount({
+    plugin: 'savvy-progress',
+    surface,
+    component: 'Pane',
+    requestId: 'savvy-progress',
+    props: {
+      title: 'Agents',
+      isFocused: false,
+      bodyColumns: 60,
+      placement: 'dock',
+      scroll: { offset: 0, bodyRows: 40 },
+      view: {},
+    },
+  })
+}
+
+describe('delegate-guard turn', () => {
+  test('the live turn while it has activity, else the last finished one', () => {
+    const live = guardTurn({ searchCalls: 2 })
+    const last = guardTurn({ outputChars: 9_000 })
+    expect(pickGuardTurn(true, live, last)).toEqual({ label: 'This turn', turn: live })
+    expect(pickGuardTurn(true, guardTurn(), last)).toEqual({ label: 'Last turn', turn: last })
+    expect(pickGuardTurn(true, guardTurn(), null)?.label).toBe('This turn')
+  })
+
+  test('nothing while delegate-guard is off or not loaded', () => {
+    expect(pickGuardTurn(false, guardTurn({ searchCalls: 2 }), null)).toBeNull()
+    expect(pickGuardTurn(undefined, undefined, undefined)).toBeNull()
+  })
+})
+
+describe('opening the panel', () => {
+  test('opens at session start while visible', async ($, on) => {
+    const watch = seen()
+    engineBeneath(on, {}, watch)
+    await start($)
+    expect(watch.opened).toContain('savvy-progress')
+  })
+
+  test('stays closed at session start once turned off', async ($, on) => {
+    const watch = seen()
+    engineBeneath(on, { isVisible: false }, watch)
+    await start($)
+    expect(watch.opened).toHaveLength(0)
+  })
+
+  test('a first spawn on a narrow terminal says why the panel waits', async ($, on) => {
+    const watch = seen({ isPlaced: false })
+    engineBeneath(on, {}, watch)
+    await start($)
+    expect(watch.toasts).toHaveLength(0)
+
+    await $.agent.spawn(spawnInput('Survey repo'))
+    await settle()
+    expect(watch.toasts).toEqual([`Agents panel is waiting: ${NARROW}. Run /savvy-progress on to open it now.`])
+
+    await $.agent.spawn(spawnInput('Survey docs'))
+    expect(watch.toasts).toHaveLength(1)
+  })
+
+  test('a first spawn on a wide terminal raises no toast', async ($, on) => {
+    const watch = seen()
+    engineBeneath(on, {}, watch)
+    await start($)
+    await $.agent.spawn(spawnInput('Survey repo'))
+    await settle()
+    expect(watch.toasts).toHaveLength(0)
+  })
+})
+
 for (const surface of SURFACES) {
   describe(`band on ${surface}`, () => {
     test('passes through until a subagent spawns', async ($, on) => {
@@ -229,6 +335,24 @@ for (const surface of SURFACES) {
   })
 
   describe(`pane on ${surface}`, () => {
+    test('shows delegate-guard\'s turn while it is on', async ($, on) => {
+      const turn = guardTurn({ outputChars: 31_000, filesRead: ['/a', '/b'], searchCalls: 4, firedKinds: ['breadth-search'] })
+      engineBeneath(on, {}, seen({ guard: { isEnabled: true, turn } }))
+      await start($)
+
+      const section = await (await pane($, surface)).find({ key: 'guard' })
+      expect(section?.text).toContain('Delegate guard · This turn')
+      expect(section?.text).toContain('31k chars · 2 read · 4 searches · 0 edited · 0 delegated')
+      expect(section?.text).toContain('nudged: breadth-search')
+    })
+
+    test('leaves delegate-guard out while it is off or absent', async ($, on) => {
+      engineBeneath(on, {}, seen({ guard: { isEnabled: false, turn: guardTurn({ outputChars: 5 }) } }))
+      await start($)
+
+      expect(await (await pane($, surface)).find({ key: 'guard' })).toBeUndefined()
+    })
+
     test('lists running agents under the tiles', async ($, on) => {
       engineBeneath(on)
       await start($)

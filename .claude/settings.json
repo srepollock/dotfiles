@@ -4,7 +4,7 @@
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
     "EDITOR": "code --wait",
-    "DRIVE_BRAIN_CONFIG": ""
+    "DRIVE_BRAIN_CONFIG": "C:/Users/Spencer/.config/drive-brain/config.json"
   },
   "includeCoAuthoredBy": true,
   "permissions": {
@@ -98,7 +98,6 @@
     "security-scanner": "off",
     "telemetry-analyzer": "off",
     "workspace-indexer": "off",
-    "tribunal": "off",
     "grill-me": "off"
   },
   "hooks": {
@@ -274,8 +273,8 @@
       "autoCompactWindow": 600000
     },
     "claude-fable-5-2": {
-      "effortLevel": "xhigh",
-      "autoCompactWindow": 1000000
+      "effortLevel": "high",
+      "autoCompactWindow": 600000
     },
     "claude-sonnet-5-5": {
       "autoCompactWindow": 1000000

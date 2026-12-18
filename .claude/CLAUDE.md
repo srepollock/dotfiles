@@ -195,20 +195,9 @@ When dispatching an implementer subagent, include this checklist in its brief an
 - Don't create new files when editing an existing one will suffice
 - Don't pad PRs or commits — one logical change per commit
 
-## graphify
-
-- **graphify** (`~/.claude/skills/graphify/SKILL.md`) — any input to knowledge graph. Trigger: `/graphify`. Installed per machine, not synced from dotfiles.
-- When I type `/graphify`, use the installed graphify skill before doing anything else.
-- Otherwise graphify applies only where a `graphify-out/` directory exists.
-
 ## Skill routing
 
 Many installed skills overlap. Pick the default below unless I name a specific skill or slash command — an explicit request always wins. If no default fits, use built-in tools rather than guessing between near-identical skills.
-
-**Code understanding.** graphify is index-gated:
-
-- `graphify-out/` exists → **graphify** for questions spanning mixed sources (docs, papers, images, video).
-- Otherwise → plain Read/Grep/Glob. Never index on my behalf; that's my call.
 
 **Web.** Split by whether the target is my app or someone else's:
 

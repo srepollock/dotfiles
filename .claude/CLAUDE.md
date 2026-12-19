@@ -5,16 +5,6 @@
 - **Role**: Senior DevOps Engineer, transitioning toward engineering management
 - **Location**: Vancouver, BC, Canada
 
-## Git & PR Workflow
-
-- When merging stacked PRs, retarget each dependent PR to the trunk (`gh pr edit <n> --base trunk`) BEFORE deleting the merged branch. Never use `--delete-branch` on a PR that other PRs target.
-- Merge order for stacked PRs: bottom-up, one at a time, and confirm the next PR is still open after each merge.
-
-### CI & Merge Policy
-
-- If CI fails with 'no runner assigned', a billing block, or an OOM kill, report it as an infrastructure failure, separate from code failures. Do not retry endlessly.
-- Never merge with failing checks on your own. If I explicitly approve a red-check merge, say whether the branch ruleset allows it and give me the exact command or setting change needed, instead of only declining.
-
 ## Tech Stack
 
 **Primary languages**: Python 3, TypeScript, Bash, YAML
@@ -153,7 +143,17 @@ chore(deps): update typescript to 5.4
 
 **Issue & PR workflow**: every non-trivial fix ships as GitHub issue → branch → PR that closes the issue, with milestone, labels, and priority set, plus a reference to any related issue. When a non-trivial fix is finished and verified, propose the issue title/labels/milestone and the PR — then wait for a single confirmation before writing anything to GitHub. Before opening the PR, self-review the diff for silent pass-throughs and unhandled enum or case branches.
 
-## Git & multi-session hygiene
+### Stacked PRs
+
+- When merging stacked PRs, retarget each dependent PR to the trunk (`gh pr edit <n> --base trunk`) BEFORE deleting the merged branch. Never use `--delete-branch` on a PR that other PRs target.
+- Merge order for stacked PRs: bottom-up, one at a time, and confirm the next PR is still open after each merge.
+
+### CI & Merge Policy
+
+- If CI fails with 'no runner assigned', a billing block, or an OOM kill, report it as an infrastructure failure, separate from code failures. Do not retry endlessly.
+- Never merge with failing checks on your own. If I explicitly approve a red-check merge, say whether the branch ruleset allows it and give me the exact command or setting change needed, instead of only declining.
+
+### Multi-session hygiene
 
 - Before building anything new, run `git fetch && git status` and check `origin/trunk` for existing work. Other Claude sessions often push to trunk at the same time.
 - If trunk moved during a task, stop, show me what changed, and reconcile before continuing.

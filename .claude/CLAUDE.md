@@ -59,6 +59,7 @@ The right-hand column is the `model:` alias, which resolves to the newest model 
 - Agents in `~/.claude/agents/` pin their own `model:` (or `inherit`). Don't override it without a stated reason.
 - **Delegate down or sideways, never up for the same problem.** Escalating work you could do yourself just pays for it twice. Escalate only for a genuinely harder sub-problem.
 - If a named model is unavailable, fall back to inherit rather than guessing a substitute.
+- **Domain override:** 3D models and visual game-dev work go to `fable` regardless of how well-specified they are. See [Game Dev & Art Pipeline](#game-dev--art-pipeline).
 
 ### Behaviour by tier
 
@@ -221,7 +222,15 @@ Many installed skills overlap. Pick the default below unless I name a specific s
 
 **Documents.** `document-skills` (xlsx/docx/pptx/pdf) to _produce_ Office files; `firecrawl-parse` to _read_ local PDF/DOCX/XLSX.
 
-## Art Pipeline
+## Game Dev & Art Pipeline
+
+### Model routing
+
+- **3D and art work → `fable` subagent (Fable 5.2 or newer).** This covers character models, faces, rigs, animations, materials and textures, and art/visual-style passes. It overrides the Workhorse row of the tier table: dispatch these with `model: fable` even when the spec is clear enough for `sonnet`.
+- **Build models in Blender via the Blender MCP, from inside the Fable subagent.** Don't hand-code procedural geometry unless I ask for it.
+- **Visual-judgment game-dev work also goes to `fable`:** art direction, matching a reference game's style, look-dev (shaders, lighting, post-processing), UI/HUD styling, and scene composition.
+- **Everything else in a game follows the normal tier table:** gameplay logic, tooling, tests, build plumbing, perf work.
+- Before dispatching, confirm the `fable` alias resolves to Fable 5.2 or newer. If it resolves to something older, tell me instead of dispatching.
 
 ### 3D Art Review Reports
 
